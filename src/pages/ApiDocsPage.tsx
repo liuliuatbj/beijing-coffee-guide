@@ -229,7 +229,7 @@ export default function ApiDocsPage() {
           API 使用文档
         </h1>
         <p className="text-notion-muted text-sm">
-          北京咖啡店探店手册后端接口说明，所有接口前缀为 http://localhost:3001/api。
+          北京咖啡店探店手册后端接口说明，所有接口前缀为 /api。
         </p>
       </div>
 
