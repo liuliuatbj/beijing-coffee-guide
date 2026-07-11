@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7F1E8"/>
+      <stop offset="100%" stop-color="#E8DCC8"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8B6F4E"/>
+      <stop offset="100%" stop-color="#6B4E35"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect x="100" y="300" width="600" height="20" fill="#D4C4B0" rx="4"/>
+  <rect x="150" y="200" width="200" height="120" fill="url(#wood)" rx="8"/>
+  <rect x="180" y="160" width="140" height="80" fill="#4A4A4A" rx="4"/>
+  <rect x="190" y="170" width="120" height="60" fill="#87CEEB" opacity="0.5" rx="2"/>
+  <circle cx="250" cy="240" r="25" fill="#E8DCC8" opacity="0.6"/>
+  <rect x="450" y="220" width="180" height="100" fill="url(#wood)" rx="8"/>
+  <ellipse cx="540" cy="230" rx="50" ry="15" fill="#FFF8F0"/>
+  <ellipse cx="540" cy="225" rx="40" ry="10" fill="#C4A77D"/>
+  <path d="M500 230 L520 260 L560 260 L580 230" fill="none" stroke="#8B6F4E" stroke-width="3"/>
+  <rect x="520" y="260" width="40" height="30" fill="#FFF8F0" rx="3"/>
+  <circle cx="250" cy="150" r="15" fill="#FFD700" opacity="0.8"/>
+  <path d="M235 150 L265 150 M250 135 L250 165" stroke="#FFF" stroke-width="3" opacity="0.8"/>
+  <rect x="0" y="520" width="800" height="80" fill="#E0D5C5"/>
+</svg>
