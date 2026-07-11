@@ -1,6 +1,6 @@
 import { CoffeeShop, Review } from '../data/types';
 
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
 export interface PaginationMeta {
   total: number;
