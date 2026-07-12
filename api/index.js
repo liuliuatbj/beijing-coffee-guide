@@ -7,7 +7,14 @@ if (!supabaseUrl || !supabaseKey) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+
+function requireSupabase() {
+  if (!supabase) {
+    throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  }
+  return supabase;
+}
 
 function generateId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -59,7 +66,8 @@ function normalizeReviewPayload(body) {
 }
 
 async function mergeShops(q, tag, sort) {
-  let query = supabase.from('shops').select('*');
+  const db = requireSupabase();
+  let query = db.from('shops').select('*');
   if (q) {
     query = query.or(`name.ilike.%${q}%,address.ilike.%${q}%`);
     // tags filtering is done client-side after fetch
@@ -69,7 +77,7 @@ async function mergeShops(q, tag, sort) {
   if (error) throw error;
 
   const shopIds = shops.map((s) => s.id);
-  const { data: reviews } = await supabase.from('reviews').select('*').in('shop_id', shopIds);
+  const { data: reviews } = await db.from('reviews').select('*').in('shop_id', shopIds);
 
   let merged = shops.map((shop) => ({
     ...shop,
@@ -101,16 +109,18 @@ async function mergeShops(q, tag, sort) {
 }
 
 async function mergeShopById(id) {
-  const { data: shop, error } = await supabase.from('shops').select('*').eq('id', id).single();
+  const db = requireSupabase();
+  const { data: shop, error } = await db.from('shops').select('*').eq('id', id).single();
   if (error || !shop) return null;
-  const { data: reviews } = await supabase.from('reviews').select('*').eq('shop_id', id);
+  const { data: reviews } = await db.from('reviews').select('*').eq('shop_id', id);
   return { ...shop, reviews: reviews || [] };
 }
 
 async function getStats() {
-  const { count: totalShops } = await supabase.from('shops').select('*', { count: 'exact', head: true });
-  const { count: totalReviews } = await supabase.from('reviews').select('*', { count: 'exact', head: true });
-  const { data: reviews } = await supabase.from('reviews').select('rating');
+  const db = requireSupabase();
+  const { count: totalShops } = await db.from('shops').select('*', { count: 'exact', head: true });
+  const { count: totalReviews } = await db.from('reviews').select('*', { count: 'exact', head: true });
+  const { data: reviews } = await db.from('reviews').select('rating');
   const averageRating =
     reviews && reviews.length > 0
       ? Number((reviews.reduce((sum, r) => sum + Number(r.rating), 0) / reviews.length).toFixed(2))
@@ -158,7 +168,7 @@ export default async function handler(req, res) {
         if (errors.length) return res.status(400).json({ error: '参数校验失败', details: errors });
         const payload = normalizeShopPayload(req.body);
         const newShop = { id: generateId('shop'), ...payload };
-        const { error } = await supabase.from('shops').insert(newShop);
+        const { error } = await requireSupabase().from('shops').insert(newShop);
         if (error) throw error;
         const shop = await mergeShopById(newShop.id);
         return res.status(201).json(shop);
@@ -177,13 +187,13 @@ export default async function handler(req, res) {
         const errors = validateShop(req.body);
         if (errors.length) return res.status(400).json({ error: '参数校验失败', details: errors });
         const payload = normalizeShopPayload(req.body);
-        const { error } = await supabase.from('shops').update(payload).eq('id', id);
+        const { error } = await requireSupabase().from('shops').update(payload).eq('id', id);
         if (error) throw error;
         const shop = await mergeShopById(id);
         return res.status(200).json(shop);
       }
       if (req.method === 'DELETE') {
-        const { error } = await supabase.from('shops').delete().eq('id', id);
+        const { error } = await requireSupabase().from('shops').delete().eq('id', id);
         if (error) throw error;
         return res.status(200).json({ success: true });
       }
@@ -198,13 +208,13 @@ export default async function handler(req, res) {
         return res.status(200).json(shop.reviews);
       }
       if (req.method === 'POST') {
-        const { data: shop } = await supabase.from('shops').select('id').eq('id', shopId).single();
+        const { data: shop } = await requireSupabase().from('shops').select('id').eq('id', shopId).single();
         if (!shop) return res.status(404).json({ error: '咖啡店不存在' });
         const errors = validateReview(req.body);
         if (errors.length) return res.status(400).json({ error: '参数校验失败', details: errors });
         const payload = normalizeReviewPayload(req.body);
         const newReview = { id: generateId('r'), shop_id: shopId, ...payload, date: new Date().toISOString() };
-        const { error } = await supabase.from('reviews').insert(newReview);
+        const { error } = await requireSupabase().from('reviews').insert(newReview);
         if (error) throw error;
         return res.status(201).json(newReview);
       }
@@ -214,7 +224,7 @@ export default async function handler(req, res) {
     if (segments.length === 4 && segments[0] === 'shops' && segments[2] === 'reviews') {
       const reviewId = segments[3];
       if (req.method === 'DELETE') {
-        const { error } = await supabase.from('reviews').delete().eq('id', reviewId);
+        const { error } = await requireSupabase().from('reviews').delete().eq('id', reviewId);
         if (error) throw error;
         return res.status(200).json({ success: true });
       }
@@ -224,7 +234,7 @@ export default async function handler(req, res) {
     if (segments.length === 1 && segments[0] === 'reviews') {
       if (req.method === 'GET') {
         const { shopId, limit = '100', offset = '0' } = Object.fromEntries(url.searchParams);
-        let query = supabase.from('reviews').select('*', { count: 'exact' });
+        let query = requireSupabase().from('reviews').select('*', { count: 'exact' });
         if (shopId) query = query.eq('shop_id', shopId);
         const start = Math.max(0, Number(offset) || 0);
         const pageSize = Math.max(1, Math.min(Number(limit) || 20, 100));
@@ -238,7 +248,7 @@ export default async function handler(req, res) {
     if (segments.length === 2 && segments[0] === 'reviews') {
       const id = segments[1];
       if (req.method === 'GET') {
-        const { data, error } = await supabase.from('reviews').select('*').eq('id', id).single();
+        const { data, error } = await requireSupabase().from('reviews').select('*').eq('id', id).single();
         if (error || !data) return res.status(404).json({ error: '评价不存在' });
         return res.status(200).json(data);
       }
@@ -246,7 +256,7 @@ export default async function handler(req, res) {
         const errors = validateReview(req.body);
         if (errors.length) return res.status(400).json({ error: '参数校验失败', details: errors });
         const payload = normalizeReviewPayload(req.body);
-        const { data, error } = await supabase
+        const { data, error } = await requireSupabase()
           .from('reviews')
           .update({ ...payload, date: new Date().toISOString() })
           .eq('id', id)
@@ -256,7 +266,7 @@ export default async function handler(req, res) {
         return res.status(200).json(data);
       }
       if (req.method === 'DELETE') {
-        const { error } = await supabase.from('reviews').delete().eq('id', id);
+        const { error } = await requireSupabase().from('reviews').delete().eq('id', id);
         if (error) throw error;
         return res.status(200).json({ success: true });
       }
